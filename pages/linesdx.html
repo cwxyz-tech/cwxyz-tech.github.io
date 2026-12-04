@@ -1263,7 +1263,7 @@ const dailyReward = st => 10 + 2 * Math.min(st, 10);
 function dialog(title, body) {
   sheet.innerHTML = `<div class="dt"><span>${title}</span><span>&times;</span></div><div class="db">${body}</div>`;
 }
-const PATCH_NOTES = `<details class="cw-notes"><summary>Patch Notes <span class="ver">Version 2.3.1</span></summary><dl><dt>2.3.1</dt><dd>&bull; Smoother on phones</dd><dt>2.3</dt><dd>&bull; Bigger board and buttons on phones</dd><dd>&bull; Pauses if you turn your phone sideways</dd><dt>2.2</dt><dd>&bull; Bug fixes</dd><dt>2.1</dt><dd>&bull; Daily Challenge</dd><dd>&bull; Special moves</dd><dt>2.0</dt><dd>&bull; Now Lines DX!</dd><dd>&bull; Shop, T-spins and Hard Mode</dd><dt>1.x</dt><dd>&bull; The good old days</dd></dl></details>`;
+const PATCH_NOTES = `<details class="cw-notes"><summary>Patch Notes <span class="ver">Version 2.4</span></summary><dl><dt>2.4</dt><dd>&bull; Brand new 8-bit sound effects</dd><dt>2.3.1</dt><dd>&bull; Smoother on phones</dd><dt>2.3</dt><dd>&bull; Bigger board and buttons on phones</dd><dd>&bull; Pauses if you turn your phone sideways</dd><dt>2.2</dt><dd>&bull; Bug fixes</dd><dt>2.1</dt><dd>&bull; Daily Challenge</dd><dd>&bull; Special moves</dd><dt>2.0</dt><dd>&bull; Now Lines DX!</dd><dd>&bull; Shop, T-spins and Hard Mode</dd><dt>1.x</dt><dd>&bull; The good old days</dd></dl></details>`;
 function showSheet() {
   overlay.hidden = false;
   if (mode === "title" && hard) {
@@ -1679,8 +1679,8 @@ function tick(now) {
 }
 
 // ---------- sound
-// A tiny chiptune synth: soft-attack notes with a quick decay, a fat detuned layer for big moments,
-// a short echo so rewards ring out, and filtered noise for thumps and explosions.
+// An NES-style chip synth: pulse and triangle notes stepped at 60 fps, a second pulse channel layered on for big
+// moments, a short SNES-style echo so rewards ring out, and the chip's noise channel for thumps and explosions.
 let master, echoIn, noiseBuf = null;
 function ensureAudio() {
   if (actx || !soundOn) return;
@@ -1720,38 +1720,115 @@ function wakeAudio() {
 document.addEventListener("visibilitychange", () => { if (document.hidden) { silenceAudio(); keepBest(); } else wakeAudio(); });
 addEventListener("pagehide", () => { silenceAudio(); keepBest(); });
 addEventListener("pageshow", e => { if (e.persisted) wakeAudio(); });
-// one note: square/triangle with a pluck envelope; opts: { type, vol, at, slide, echo, fat }
+// ---------- NES chip voices ----------
+// Every effect plays on the same channels as the NES sound chip: pulse waves (12.5%, 25% and 50% duty), the
+// 4-bit stepped triangle, and the LFSR noise channel (hiss, or the short "metallic" mode). Pitch and volume move
+// in steps once per frame (60 a second), volume has 16 levels, and pitches snap to the NES's own tuning.
+var CHIP = (function () {
+  var FR = 1 / 60, CPU = 1789773, W = null;
+  var NOISE_P = [4, 8, 16, 32, 64, 96, 128, 160, 202, 254, 380, 508, 762, 1016, 2034, 4068];
+  function waves(a) {
+    if (W && W.a === a) return W;
+    var N = 64, n, i;
+    W = { a: a, pulse: {} };
+    [0.125, 0.25, 0.5].forEach(function (d) {
+      var re = new Float32Array(N), im = new Float32Array(N);
+      for (n = 1; n < N; n++) re[n] = 2 / (n * Math.PI) * Math.sin(n * Math.PI * d);
+      W.pulse[d] = a.createPeriodicWave(re, im);
+    });
+    // the triangle is a 32-step staircase, which gives it that gritty buzz
+    var S = 32, re = new Float32Array(N), im = new Float32Array(N);
+    for (n = 1; n < N; n++) {
+      var x = 0, y = 0;
+      for (i = 0; i < S; i++) {
+        var v = (i < 16 ? 15 - i : i - 16) / 7.5 - 1, p0 = 2 * Math.PI * n * i / S, p1 = 2 * Math.PI * n * (i + 1) / S;
+        x += v * (Math.sin(p1) - Math.sin(p0)) / (n * Math.PI); y += v * (Math.cos(p0) - Math.cos(p1)) / (n * Math.PI);
+      }
+      re[n] = x; im[n] = y;
+    }
+    W.tri = a.createPeriodicWave(re, im);
+    // the noise channel's shift register, clocked once per sample: long mode hisses, short mode rings like metal
+    function lfsr(tap, len) {
+      var b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0), r = 1;
+      for (var k = 0; k < len; k++) { var fb = (r & 1) ^ ((r >> tap) & 1); r = (r >> 1) | (fb << 14); d[k] = r & 1 ? -1 : 1; }
+      return b;
+    }
+    W.hiss = lfsr(1, 32767); W.metal = lfsr(6, 93 * 64);
+    return W;
+  }
+  // snap a pitch to what the chip can actually play (an 11-bit timer)
+  function snap(f, div) {
+    var p = Math.round(CPU / (div * f) - 1);
+    p = Math.max(8, Math.min(2047, p));
+    return CPU / (div * (p + 1));
+  }
+  // stepped volume: 16 levels, one step per frame, with an optional attack
+  function env(g, t, frames, vol, curve, attack) {
+    var at = Math.max(0, Math.round((attack || 0) / FR));
+    for (var f = 0; f < frames; f++) {
+      var lv = f < at ? (f + 1) / (at + 1) : Math.pow(1 - (f - at) / Math.max(1, frames - at), curve);
+      g.gain.setValueAtTime(Math.round(lv * 15) / 15 * vol, t + f * FR);
+    }
+    g.gain.setValueAtTime(0, t + frames * FR);
+  }
+  // type: "square" (25% pulse), "sawtooth" (thin 12.5% pulse), "triangle"/"sine" (the triangle), or a duty number
+  // o: { attack, curve, vib (vibrato depth, 0.01 = 1%), hold (keep the volume up, triangle-style) }
+  function tone(a, out, t, freq, dur, vol, type, endFreq, o) {
+    o = o || {};
+    var w = waves(a), osc = a.createOscillator(), g = a.createGain();
+    var tri = type === "triangle" || type === "sine";
+    var duty = typeof type === "number" ? type : type === "sawtooth" ? 0.125 : type === "pulse50" ? 0.5 : 0.25;
+    osc.setPeriodicWave(tri ? w.tri : w.pulse[duty]);
+    var frames = Math.max(2, Math.round(dur / FR)), div = tri ? 32 : 16;
+    for (var f = 0; f <= frames; f++) {
+      var k = f / frames, fq = endFreq ? freq * Math.pow(endFreq / freq, k) : freq;
+      if (o.vib && f > 6) fq *= 1 + o.vib * Math.sin(f * 0.9);
+      osc.frequency.setValueAtTime(snap(fq, div), t + f * FR);
+    }
+    // the pulse waves pack more punch than a sine, so they sit a bit lower
+    env(g, t, frames, vol * (tri ? 0.8 : 0.7), o.hold ? 0.35 : (o.curve || 2.2), o.attack);
+    osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + frames * FR + 0.03);
+    return { o: osc, g: g };
+  }
+  // noise: from/to are the brightness (roughly the old filter cutoffs, in Hz); kind "highpass" hisses higher,
+  // "metal" uses the short ringing mode
+  function rate(a, hz, kind) {
+    var want = hz * (kind === "highpass" ? 5 : 2), best = NOISE_P[0], bd = 1e9;
+    for (var i = 0; i < NOISE_P.length; i++) { var d = Math.abs(Math.log(CPU / NOISE_P[i] / want)); if (d < bd) { bd = d; best = NOISE_P[i]; } }
+    return Math.min(8, CPU / best / a.sampleRate);
+  }
+  function noise(a, out, t, dur, vol, from, to, kind, o) {
+    o = o || {};
+    var w = waves(a), src = a.createBufferSource(), g = a.createGain();
+    src.buffer = kind === "metal" ? w.metal : w.hiss; src.loop = true;
+    var frames = Math.max(2, Math.round(dur / FR));
+    for (var f = 0; f <= frames; f++) {
+      var hz = to ? from * Math.pow(to / from, f / frames) : from;
+      src.playbackRate.setValueAtTime(rate(a, hz, kind), t + f * FR);
+    }
+    env(g, t, frames, vol, o.curve || 1.6, o.attack);
+    src.connect(g); g.connect(out); src.start(t, Math.random() * 0.5); src.stop(t + frames * FR + 0.03);
+    return { o: src, g: g };
+  }
+  return { FR: FR, waves: waves, snap: snap, tone: tone, noise: noise };
+})();
+// one note on a chip channel; opts: { type, vol, at, slide, echo, fat }
 function note(freq, dur, opts = {}) {
   if (!actx || !soundOn) return;
   const { type = "square", vol = .05, at = 0, slide, echo = false, fat = false, out = master } = opts;
   const t = actx.currentTime + at;
   const g = actx.createGain();
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vol, t + .005);
-  g.gain.exponentialRampToValueAtTime(vol * .45, t + Math.min(.06, dur * .4));
-  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   g.connect(out); if (echo) g.connect(echoIn);
-  const voices = fat ? [-7, 7] : [0];
-  for (const det of voices) {
-    const o = actx.createOscillator();
-    o.type = type; o.frequency.setValueAtTime(freq, t); o.detune.value = det;
-    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
-    o.connect(g); o.start(t); o.stop(t + dur + .05);
-  }
+  try {
+    CHIP.tone(actx, g, t, freq, dur, vol, type, slide, { curve: 1.4 });
+    // big moments double up on a second pulse channel, a hair sharp, for that chorused two-channel sound
+    if (fat && type !== "triangle" && type !== "sine") CHIP.tone(actx, g, t, freq * 1.004, dur, vol * .7, "pulse50", slide && slide * 1.004, { curve: 1.4 });
+  } catch (e) {}
 }
 function hiss(dur, opts = {}) {
   if (!actx || !soundOn) return;
   const { vol = .1, at = 0, from = 4000, to = 200, type = "lowpass", out = master } = opts;
-  const t = actx.currentTime + at;
-  // one shared 2-second noise buffer, started at a random spot (making new noise every hit stutters on phones)
-  if (!noiseBuf) {
-    noiseBuf = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate);
-    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  }
-  const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
-  src.buffer = noiseBuf; src.loop = true; f.type = type; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  src.connect(f).connect(g).connect(out); src.start(t, Math.random() * 1.9); src.stop(t + dur);
+  try { CHIP.noise(actx, out, actx.currentTime + at, dur, vol, from, to, type); } catch (e) {}
 }
 // air-raid siren for incoming disasters: wails up and down until it hits, faster and louder as severity climbs
 let siren = null;
@@ -1761,19 +1838,19 @@ function startSiren(secs) {
   if (actx.state !== "running") actx.resume();
   const sev = disasterCount + 1, t0 = actx.currentTime, end = t0 + secs;
   const period = Math.max(.5, 1.25 - .15 * (sev - 1)), vol = Math.min(.11, .05 + .012 * sev);
-  const g = actx.createGain(), lp = actx.createBiquadFilter();
-  lp.type = "lowpass"; lp.frequency.value = 2400;
+  const g = actx.createGain();
   g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .3);
   g.gain.setValueAtTime(vol, end - .15); g.gain.linearRampToValueAtTime(0, end);
-  lp.connect(g); g.connect(master); g.connect(echoIn);
-  const oscs = [["sawtooth", 1], ["square", .5]].map(([type, mul]) => {
-    const o = actx.createOscillator(); o.type = type;
-    o.frequency.setValueAtTime(480 * mul, t0);
-    for (let t = t0; t < end; t += period) {
-      o.frequency.linearRampToValueAtTime(1150 * mul, Math.min(end, t + period * .55));
-      o.frequency.linearRampToValueAtTime(480 * mul, Math.min(end, t + period));
+  g.connect(master); g.connect(echoIn);
+  // two pulse channels sweeping up and down in 60 fps steps, like an NES alarm
+  const w = CHIP.waves(actx);
+  const oscs = [[0.25, 1, .7], [0.5, .5, .5]].map(([duty, mul, lv]) => {
+    const o = actx.createOscillator(), og = actx.createGain(); o.setPeriodicWave(w.pulse[duty]); og.gain.value = lv;
+    for (let t = t0; t < end; t += CHIP.FR) {
+      const ph = ((t - t0) % period) / period, k = ph < .55 ? ph / .55 : 1 - (ph - .55) / .45;
+      o.frequency.setValueAtTime(CHIP.snap((480 + 670 * k) * mul, 16), t);
     }
-    o.connect(lp); o.start(t0); o.stop(end + .05); return o;
+    o.connect(og); og.connect(g); o.start(t0); o.stop(end + .05); return o;
   });
   siren = { g, oscs };
 }
