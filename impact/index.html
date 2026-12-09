@@ -27,19 +27,10 @@
 <style>
   @font-face { font-family: "CwComic"; font-weight: 700; font-display: swap;
     src: local("Comic Sans MS Bold"), local("ComicSansMS-Bold"), url("/fonts/ComicNeue-Bold.woff2") format("woff2"); }
-  .im-intro { margin: 0 0 16px; }
-  .im-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0 0 18px; }
-  .im-card { background: #c0c0c0; border: 3px outset #fff; display: flex; flex-direction: column; }
-  .im-card h3 { margin: 0; background: #000080; color: #fff; font-size: 16px; line-height: 1.25; padding: 4px 8px; min-height: 2.5em; display: flex; align-items: center; }
-  .im-card .im-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; flex: 1; font-size: 14px; line-height: 1.4; }
-  .im-ico { display: block; width: 64px; height: 64px; margin: 4px auto; image-rendering: pixelated; image-rendering: crisp-edges; background: #fff; border: 2px inset #808080; }
-  .im-btn { margin-top: auto; display: block; text-align: center; font: bold 16px "Times New Roman", Times, serif; color: #000 !important;
-    text-decoration: none; background: #e0e0e0; border: 3px outset #fff; padding: 5px 8px; }
-  .im-btn:active { border-style: inset; }
-  .im-btn:hover { background: #ffd6d6; }
-  .im-when { text-align: center; margin: 0 0 14px; }
-  .im-note { background: #ffffcc; border: 2px solid #c0a000; padding: 8px 10px; font-size: 14px; }
-  @media (max-width: 700px) { .im-grid { grid-template-columns: 1fr; } }
+  .im-list { list-style: none; margin: 0 0 16px; padding: 0; }
+  .im-list li { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-bottom: 1px dotted #808080; }
+  .im-list li:last-child { border-bottom: none; }
+  .im-ico { flex: none; width: 48px; height: 48px; image-rendering: pixelated; image-rendering: crisp-edges; background: #fff; border: 2px inset #808080; }
 </style>
 <link rel="stylesheet" href="/site.css?v=4">
 </head>
