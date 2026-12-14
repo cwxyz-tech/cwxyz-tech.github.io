@@ -111,7 +111,7 @@
       <p>Think you're good? Try <b>Hard Mode</b>: the sky goes dark, the storms come out sooner and faster, suns don't last long, power-ups show up less often (and there's no 2x), and you only get one life. Grab a power-up and the storms fly into a <b>Rage</b>: they turn red, the music kicks in, and all four come straight for you for 4 seconds, faster than Glider. The more power-ups you have going, the bigger the Rage: Rage x2 is faster and angrier than x1, and so on. Scare and catch them while they're raging and they're worth more too: x2 for Rage x1, x3 for Rage x2, and up. Hard Mode pays double stars, it keeps its own best score, and Glider always flies in his Midnight paint job (your first Hard Mode flight unlocks it for normal flights too).</p>
       <p><span class="sg-kbonly">Keyboard: arrow keys or WASD to fly, Space to start, P to pause, M to mute.</span> On a phone, swipe anywhere, tap the maze where you want to go, or hold the arrow pad and slide your thumb around it to steer.</p>
       <p><b>Credits:</b> Glider made by <a href="https://www.instagram.com/_sqeakz/" target="_blank" rel="noopener noreferrer">cherrie/sqeakz</a> on Instagram. Concept and game made by Cole.</p>
-      <details class="cw-notes"><summary>Patch Notes <span class="ver">Version 1.12</span></summary><dl><dt>1.12</dt><dd>&bull; Brand new 8-bit sound effects</dd><dt>1.11.2</dt><dd>&bull; Furious is now Rage, with its own music</dd><dd>&bull; Rage is shorter, and stacks with your power-ups</dd><dt>1.11.1</dt><dd>&bull; No 2x power-up in Hard Mode</dd><dt>1.11</dt><dd>&bull; Hard Mode: power-ups make the storms furious</dd><dd>&bull; Hard Mode rebalanced</dd><dt>1.10.2</dt><dd>&bull; More power-ups in Hard Mode</dd><dt>1.10.1</dt><dd>&bull; Midnight has to be earned now</dd><dt>1.10</dt><dd>&bull; Hard Mode</dd><dd>&bull; Bug fixes</dd><dt>1.9.1</dt><dd>&bull; Much easier to steer on phones</dd><dt>1.9</dt><dd>&bull; Power-ups stack</dd><dd>&bull; You can steer the fall</dd><dd>&bull; Fits short screens</dd><dt>1.8</dt><dd>&bull; Goals are a little more honest now</dd><dt>1.7</dt><dd>&bull; Close calls</dd><dt>1.6.1</dt><dd>&bull; Runs much smoother on phones</dd><dt>1.6</dt><dd>&bull; 3 new mazes: Cirrus, Mammatus and Lenticular</dd><dd>&bull; All four storms now join Glider on the title screen</dd><dt>1.5</dt><dd>&bull; New look for Glider</dd><dt>1.4</dt><dd>&bull; Credits screen</dd><dd>&bull; Easier phone controls</dd><dd>&bull; Effects switch in the pause menu</dd><dt>1.3</dt><dd>&bull; New sound effects</dd><dd>&bull; Hangar music</dd><dt>1.2</dt><dd>&bull; Glider got a makeover</dd><dd>&bull; He crashes for real now</dd><dd>&bull; Faster, more arcade-y</dd><dt>1.1</dt><dd>&bull; Bug fixes</dd><dd>&bull; Better on phones</dd><dt>1.0</dt><dd>&bull; Takeoff!</dd></dl></details>
+      <details class="cw-notes"><summary>Patch Notes <span class="ver">Version 1.13</span></summary><dl><dt>1.13</dt><dd>&bull; Tighter, snappier controls</dd><dd>&bull; Smoother on high refresh rate screens</dd><dt>1.12</dt><dd>&bull; Brand new 8-bit sound effects</dd><dt>1.11.2</dt><dd>&bull; Furious is now Rage, with its own music</dd><dd>&bull; Rage is shorter, and stacks with your power-ups</dd><dt>1.11.1</dt><dd>&bull; No 2x power-up in Hard Mode</dd><dt>1.11</dt><dd>&bull; Hard Mode: power-ups make the storms furious</dd><dd>&bull; Hard Mode rebalanced</dd><dt>1.10.2</dt><dd>&bull; More power-ups in Hard Mode</dd><dt>1.10.1</dt><dd>&bull; Midnight has to be earned now</dd><dt>1.10</dt><dd>&bull; Hard Mode</dd><dd>&bull; Bug fixes</dd><dt>1.9.1</dt><dd>&bull; Much easier to steer on phones</dd><dt>1.9</dt><dd>&bull; Power-ups stack</dd><dd>&bull; You can steer the fall</dd><dd>&bull; Fits short screens</dd><dt>1.8</dt><dd>&bull; Goals are a little more honest now</dd><dt>1.7</dt><dd>&bull; Close calls</dd><dt>1.6.1</dt><dd>&bull; Runs much smoother on phones</dd><dt>1.6</dt><dd>&bull; 3 new mazes: Cirrus, Mammatus and Lenticular</dd><dd>&bull; All four storms now join Glider on the title screen</dd><dt>1.5</dt><dd>&bull; New look for Glider</dd><dt>1.4</dt><dd>&bull; Credits screen</dd><dd>&bull; Easier phone controls</dd><dd>&bull; Effects switch in the pause menu</dd><dt>1.3</dt><dd>&bull; New sound effects</dd><dd>&bull; Hangar music</dd><dt>1.2</dt><dd>&bull; Glider got a makeover</dd><dd>&bull; He crashes for real now</dd><dd>&bull; Faster, more arcade-y</dd><dt>1.1</dt><dd>&bull; Bug fixes</dd><dd>&bull; Better on phones</dd><dt>1.0</dt><dd>&bull; Takeoff!</dd></dl></details>
       <button class="sg-btn go sg-helpx" id="sgHelpClose">Got it!</button>
     </div>
   </div>
@@ -895,7 +895,7 @@
   }
 
   function resetActors() {
-    player.x = START.x; player.y = START.y; player.dx = -1; player.dy = 0; player.want = null; player.face = 0; player.tilt = 0; player.squash = 0; G.pop = null; G.hitPause = 0;
+    player.x = START.x; player.y = START.y; player.dx = -1; player.dy = 0; player.want = null; player.wantName = null; player.wantT = 0; player.face = 0; player.tilt = 0; player.squash = 0; G.pop = null; G.hitPause = 0;
     var homes = [[GATE.x, GATE.y], [10, 9], [9, 9], [11, 9]];
     var waits = [0, 1.5, 4.5, 8];
     var sc = Math.max(0.3, 1 - (effLv() - 1) * 0.12) * (G.hard ? 0.5 : 1);
@@ -945,41 +945,62 @@
     if (keyHeldX) return keyHeldX;
     return nudgeT > 0 ? nudgeX : 0;
   }
+  // A pressed turn waits for the next corner only briefly (so an old tap can't fire at some random corner later),
+  // unless the key or the pad is still held down, which keeps it waiting like an arcade stick.
+  var BUFFER_KEY = 0.2, BUFFER_TOUCH = 0.35;
+  var held = [];   // arrow / WASD directions held down, newest last
+  function stillHeld(name) { return padDir === name || held.indexOf(name) >= 0; }
+  function turnTo(d) {
+    // cornering: take the turn right away and slide back into the lane while flying (no teleport, no lost speed)
+    player.dx = d[0]; player.dy = d[1];
+    player.want = null; player.wantName = null;
+    player.squash = 0.07; if (!(G.t - G.lastTurn < 0.12)) { G.lastTurn = G.t; sfx("turn"); }
+  }
   function want(name, touch) {
     if (G.mode === "title" || G.mode === "over") return;
     var d = DIRS[name]; if (!d) return;
     if (G.mode === "dying" && d[0]) { nudgeX = d[0]; nudgeT = 0.35; }
-    player.want = d;
+    player.want = d; player.wantName = name; player.wantT = touch ? BUFFER_TOUCH : BUFFER_KEY;
     if (G.mode !== "play") return;
+    // already going that way
+    if (d[0] === player.dx && d[1] === player.dy) { player.want = null; player.wantName = null; return; }
     // turning around is instant
-    if (d[0] === -player.dx && d[1] === -player.dy && (d[0] || d[1])) { player.dx = d[0]; player.dy = d[1]; return; }
-    // forgiving corners: snap onto the turn if we're close enough to it
+    if (d[0] === -player.dx && d[1] === -player.dy && (d[0] || d[1])) { player.dx = d[0]; player.dy = d[1]; player.want = null; player.wantName = null; return; }
     if ((d[0] && player.dy) || (d[1] && player.dx) || (!player.dx && !player.dy)) {
       var cx = Math.round(player.x), cy = Math.round(player.y);
       var off = player.dx ? Math.abs(player.x - cx) : Math.abs(player.y - cy);
-      // thumbs are less precise than keys: on touch, any turn at the nearest corner counts
-      if (off < (touch ? 0.51 : 0.42) && open(cx + d[0], cy + d[1])) { player.x = cx; player.y = cy; player.dx = d[0]; player.dy = d[1]; return; }
-      // and a swipe that comes a little late still takes the corner Glider just flew past (instead of a later one)
-      if (touch && (player.dx || player.dy)) {
-        var bx = player.dx ? (player.dx > 0 ? Math.floor(player.x) : Math.ceil(player.x)) : Math.round(player.x);
-        var by = player.dy ? (player.dy > 0 ? Math.floor(player.y) : Math.ceil(player.y)) : Math.round(player.y);
-        var back = Math.abs(player.x - bx) + Math.abs(player.y - by);
-        if (back < 0.8 && open(bx, by) && open(bx + d[0], by + d[1])) { player.x = bx; player.y = by; player.dx = d[0]; player.dy = d[1]; }
+      if (!player.dx && !player.dy) { if (open(cx + d[0], cy + d[1])) { player.x = cx; player.y = cy; turnTo(d); } return; }
+      // early (or slightly late) at the nearest corner: take it
+      if (off < (touch ? 0.51 : 0.45) && open(cx + d[0], cy + d[1])) { if (player.dx) player.y = cy; else player.x = cx; turnTo(d); return; }
+      // late: still take the corner Glider just flew past instead of a later one
+      var bx = player.dx ? (player.dx > 0 ? Math.floor(player.x) : Math.ceil(player.x)) : Math.round(player.x);
+      var by = player.dy ? (player.dy > 0 ? Math.floor(player.y) : Math.ceil(player.y)) : Math.round(player.y);
+      var back = Math.abs(player.x - bx) + Math.abs(player.y - by);
+      if (back < (touch ? 0.8 : 0.6) && open(bx, by) && open(bx + d[0], by + d[1])) {
+        // put him on the corner's lane along the new direction, keeping how far he's flown as sideways slack to slide back
+        if (d[1]) { player.y = by; } else { player.x = bx; }
+        turnTo(d);
       }
     }
   }
+  var KEYDIR = { ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right", ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down" };
   document.addEventListener("keyup", function (e) {
-    var k = e.key;
+    var k = e.key, nm = KEYDIR[k];
+    if (nm) {
+      var i = held.indexOf(nm); if (i >= 0) held.splice(i, 1);
+      // let go of one key while still holding another: go back to the one still held
+      if (held.length && (G.mode === "play" || G.mode === "ready")) want(held[held.length - 1]);
+    }
     if ((k === "ArrowLeft" || k === "a" || k === "A") && keyHeldX < 0) keyHeldX = 0;
     if ((k === "ArrowRight" || k === "d" || k === "D") && keyHeldX > 0) keyHeldX = 0;
   });
-  window.addEventListener("blur", function () { keyHeldX = 0; });
+  window.addEventListener("blur", function () { keyHeldX = 0; held = []; });
   document.addEventListener("keydown", function (e) {
     if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
     if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keyHeldX = -1;
     else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keyHeldX = 1;
     var k = e.key, map = { ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right", ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down" };
-    if (map[k]) { if (G.mode === "play" || G.mode === "ready") { e.preventDefault(); want(map[k]); } else if (/^Arrow/.test(k) && !overlay.hidden) e.preventDefault(); return; }
+    if (map[k]) { if (held.indexOf(map[k]) < 0) held.push(map[k]); if (G.mode === "play" || G.mode === "ready") { e.preventDefault(); if (!e.repeat || player.want || player.dx !== DIRS[map[k]][0] || player.dy !== DIRS[map[k]][1]) want(map[k]); } else if (/^Arrow/.test(k) && !overlay.hidden) e.preventDefault(); return; }
     if (k === " " || k === "Enter") {
       if (G.mode === "title" || G.mode === "over") { if (!overlay.hidden && document.activeElement && document.activeElement.tagName === "BUTTON" && overlay.contains(document.activeElement)) return; e.preventDefault(); if (!shopOpen) { closeDialog(); newGame(false, G.mode === "over" && G.hard); } }
       else if (G.mode === "paused") { e.preventDefault(); resume(); }
@@ -1068,7 +1089,7 @@
   }
   function playerCenter(e) {
     var x = Math.round(e.x), y = Math.round(e.y);
-    if (e.want && open(x + e.want[0], y + e.want[1])) { e.dx = e.want[0]; e.dy = e.want[1]; }
+    if (e.want && open(x + e.want[0], y + e.want[1])) { var t = e.want[0] !== e.dx || e.want[1] !== e.dy; e.x = x; e.y = y; e.dx = e.want[0]; e.dy = e.want[1]; e.want = null; e.wantName = null; if (t) { e.squash = 0.07; if (!(G.t - G.lastTurn < 0.12)) { G.lastTurn = G.t; sfx("turn"); } } }
     else if (!open(x + e.dx, y + e.dy)) { e.dx = 0; e.dy = 0; }
   }
 
@@ -1220,9 +1241,14 @@
 
     // Glider
     var pspd = 8.6 * sm * (G.jetT > 0 ? jetBoost() : 1);
-    var bx = player.x, by = player.y, odx = player.dx, ody = player.dy;
+    var bx = player.x, by = player.y;
+    if (player.want && !stillHeld(player.wantName)) { player.wantT -= dt; if (player.wantT <= 0) { player.want = null; player.wantName = null; } }
+    // after cutting a corner, slide back into the middle of the lane at full speed (like the arcade)
+    var slide = pspd * dt;
+    if (player.dy && player.x !== Math.round(player.x)) { var lx = Math.round(player.x); player.x += Math.max(-slide, Math.min(slide, lx - player.x)); }
+    if (player.dx && player.y !== Math.round(player.y)) { var ly = Math.round(player.y); player.y += Math.max(-slide, Math.min(slide, ly - player.y)); }
     moveAlong(player, pspd * dt, playerCenter);
-    if ((player.dx !== odx || player.dy !== ody) && (player.dx || player.dy)) { player.squash = 0.16; if (!(G.t - G.lastTurn < 0.12)) { G.lastTurn = G.t; sfx("turn"); } }
+    if (!player.dx && !player.dy) { player.x = Math.round(player.x); player.y = Math.round(player.y); }
     if (Math.abs(player.x - bx) > COLS / 2) sfx("tunnel");
     if (player.squash > 0) player.squash -= dt;
     var moving = player.x !== bx || player.y !== by;
@@ -1784,8 +1810,9 @@
     } else if (G.mode === "ready" && G.reveal < 1) {
       return;
     } else {
-      bob = Math.sin(G.t * (player.tilt ? 14 : 6)) * (player.tilt ? 0.1 : 0.06);
-      if (player.squash > 0) { var q = player.squash / 0.16; sx = 1 - 0.18 * q; sy = 1 + 0.22 * q; if (!player.dy) { sx = 1 + 0.22 * q; sy = 1 - 0.18 * q; } }
+      // steady while flying so you can read exactly where he is; just a gentle hover when he's parked against a wall
+      bob = moving ? 0 : Math.sin(G.t * 4) * 0.04;
+      if (player.squash > 0) { var q = player.squash / 0.07; sx = 1 - 0.06 * q; sy = 1 + 0.07 * q; if (!player.dy) { sx = 1 + 0.07 * q; sy = 1 - 0.06 * q; } }
       if (G.mode === "ready") { var pop = Math.min(1, (1.8 - G.timer) * 4); sx *= pop; sy *= pop; if (pop <= 0) return; }
     }
     if (G.invuln > 0 && Math.floor(G.t * 12) % 2) return;
@@ -2156,8 +2183,8 @@
     var dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (G.mode !== "paused") {
       var wasPlay = G.mode === "play";
-      acc += dt;
-      while (acc >= STEP) { update(STEP); acc -= STEP; }
+      var n = Math.max(1, Math.ceil(dt / STEP - 1e-6));
+      for (var st = 0; st < n; st++) update(dt / n);
       if (wasPlay || G.mode === "play") hudTick();   // once a frame (it used to run 120 times a second)
       render(dt); lastDraw = now;
     } else if (now - lastDraw > 250) { render(0); lastDraw = now; }   // paused: nothing moves, so just a few redraws a second to save battery
